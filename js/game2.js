@@ -486,8 +486,12 @@
 
   let camTarget = { x: 0, z: 0 };
 
+  let fpsCounter = 0, fpsTimer = 0, fpsValue = 0;
+
   function frame() {
     const dt = Arena.tick();
+    fpsCounter++; fpsTimer += dt;
+    if (fpsTimer >= 1) { fpsValue = Math.round(fpsCounter / fpsTimer); fpsCounter = 0; fpsTimer = 0; }
 
     if (mode === 'host' || mode === 'practice') {
       stepMatch(dt);
@@ -729,7 +733,8 @@
     return {
       mode: mode, localIdx: localIdx, screen: A.ui.screen,
       names: A.names, rows: currentRows(), round: round,
-      pred: pred ? { x: +pred.x.toFixed(2), z: +pred.z.toFixed(2) } : null
+      pred: pred ? { x: +pred.x.toFixed(2), z: +pred.z.toFixed(2) } : null,
+      fps: fpsValue
     };
   };
 

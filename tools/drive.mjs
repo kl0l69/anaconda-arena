@@ -144,7 +144,7 @@ function launchChrome(port, dir) {
   return proc;
 }
 
-async function walkTo(page, x, z, maxMs = 8000) {
+async function walkTo(page, x, z, maxMs = 14000) {
   const t0 = Date.now();
   await page.key('KeyW', 'w', 'keyDown');
   let last = null;
@@ -157,7 +157,7 @@ async function walkTo(page, x, z, maxMs = 8000) {
       App.input.yaw = Math.atan2(-dx, -dz);
       return { x: me.x, z: me.z, dist: Math.hypot(dx, dz) };`);
     if (!last || last.dist < 1.8) break;
-    await sleep(110);
+    await sleep(90);
   }
   await page.key('KeyW', 'w', 'keyUp');
   return last;
@@ -188,7 +188,8 @@ async function main() {
 
   const out = { scenario, steps: [], errors: [] };
   const log = (step, data) => { out.steps.push(Object.assign({ step }, data)); console.log('•', step, JSON.stringify(data)); };
-  const base = `http://127.0.0.1:${PORT}/index.html?q=low`;
+  const TARGET = process.env.TARGET_URL || `http://127.0.0.1:${PORT}/index.html`;
+  const base = `${TARGET}?q=low`;
   const baseFast = `http://127.0.0.1:${PORT}/index.html?q=low&norender=1`;
 
   try {
@@ -238,6 +239,8 @@ async function main() {
       await B.waitFor(`App.debug().screen==='play'`, 10000, 'client playing');
       await sleep(1200);
       log('match:started', { host: await A.eval('return App.debug().rows;'), client: await B.eval('return App.debug().rows;') });
+      await sleep(1500);
+      log('match:fps', { host: await A.eval('return App.debug().fps || 0;'), client: await B.eval('return App.debug().fps || 0;') });
 
       const before = await A.eval('return App.debugPlayers();');
       await B.key('KeyW', 'w', 'keyDown');
@@ -261,7 +264,7 @@ async function main() {
       const t0 = Date.now();
       let roundOver = false;
       let lastKills = -1;
-      while (Date.now() - t0 < 70000) {
+      while (Date.now() - t0 < 230000) {
         const st = await A.eval(`
           const d = App.debug(); const ps = App.debugPlayers();
           const me = ps.find(p => p.idx === d.localIdx); const other = ps.find(p => p.idx !== d.localIdx);

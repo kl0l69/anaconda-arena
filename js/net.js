@@ -68,14 +68,17 @@
 
     /* Join a room. handlers: {open, data(msg), close, error(err)} */
     join: function (code, handlers) {
-      const peer = new Peer({ debug: 0 });
+      // An explicit client id keeps PeerJS from having to ask the broker for
+      // one, which is the step that fails behind restrictive networks.
+      const clientId = PREFIX + 'c-' + Math.random().toString(36).slice(2, 10);
+      const peer = new Peer(clientId, { debug: 0 });
       let conn = null, closed = false, opened = false;
 
       peer.on('open', function () {
         conn = peer.connect(hostId(code), { reliable: true });
         const timer = setTimeout(function () {
           if (!opened) { handlers.error && handlers.error({ type: 'timeout' }); try { peer.destroy(); } catch (e) {} }
-        }, 12000);
+        }, 25000);
 
         conn.on('open', function () {
           opened = true;
