@@ -4,7 +4,7 @@
    plays offline.  Network responses refresh the cache in the
    background (stale-while-revalidate).
    ========================================================== */
-const VERSION = 'anaconda-arena-v1';
+const VERSION = 'anaconda-arena-v2';
 const SHELL = [
   './',
   './index.html',
