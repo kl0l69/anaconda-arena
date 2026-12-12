@@ -130,7 +130,7 @@ function launchChrome(port, dir) {
     '--headless=new', '--no-sandbox', '--disable-dev-shm-usage',
     `--remote-debugging-port=${port}`,
     `--user-data-dir=${dir}`,
-    '--window-size=960,600',
+    '--window-size=' + (process.env.WIN || '960,600'),
     '--enable-unsafe-swiftshader', '--use-gl=angle', '--use-angle=swiftshader',
     '--autoplay-policy=no-user-gesture-required',
     '--disable-background-timer-throttling',
@@ -189,7 +189,9 @@ async function main() {
   const out = { scenario, steps: [], errors: [] };
   const log = (step, data) => { out.steps.push(Object.assign({ step }, data)); console.log('•', step, JSON.stringify(data)); };
   const TARGET = process.env.TARGET_URL || `http://127.0.0.1:${PORT}/index.html`;
-  const base = `${TARGET}?q=low`;
+  const Q = process.env.Q || 'low';
+  const PREFIX = process.env.PREFIX || '';
+  const base = `${TARGET}?q=${Q}`;
   const baseFast = `http://127.0.0.1:${PORT}/index.html?q=low&norender=1`;
 
   try {
@@ -203,13 +205,13 @@ async function main() {
       await A.waitFor(`App.debug().mode==='practice' && App.debug().screen==='play'`, 10000, 'practice start');
       await sleep(2200);
       log('practice:players', await A.eval('return App.debugPlayers();'));
-      await A.shot('practice-01-start.png');
+      await A.shot(PREFIX + 'practice-01-start.png');
       await A.mouse('mouseMoved');
       await A.mouse('mousePressed');
       await sleep(800);
       await A.mouse('mouseReleased');
       await sleep(300);
-      await A.shot('practice-02-fire.png');
+      await A.shot(PREFIX + 'practice-02-fire.png');
       log('practice:hud', await A.eval(`return { hp: document.getElementById('hpText').textContent, en: document.getElementById('enText').textContent };`));
       out.errors.push(...A.errors.map((e) => 'practice: ' + e));
     }

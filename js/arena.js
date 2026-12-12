@@ -110,18 +110,18 @@
 
   function makeWallTexture() {
     const tex = canvasTex(512, 512, function (x, s) {
-      x.fillStyle = '#0c1520'; x.fillRect(0, 0, s, s);
+      x.fillStyle = '#1b2b3c'; x.fillRect(0, 0, s, s);
       for (let row = 0; row < 8; row++) {
         for (let col = 0; col < 4; col++) {
           const w = s / 4, h = s / 8;
           const px = col * w, py = row * h;
-          x.fillStyle = (row + col) % 2 ? '#101c29' : '#0d1824';
+          x.fillStyle = (row + col) % 2 ? '#22384c' : '#1a2c3d';
           x.fillRect(px + 2, py + 2, w - 4, h - 4);
-          x.strokeStyle = 'rgba(120,180,220,0.07)'; x.lineWidth = 1;
+          x.strokeStyle = 'rgba(140,200,240,0.16)'; x.lineWidth = 1;
           x.strokeRect(px + 2.5, py + 2.5, w - 5, h - 5);
         }
       }
-      x.fillStyle = 'rgba(47,224,138,0.5)';
+      x.fillStyle = 'rgba(47,224,138,0.75)';
       x.fillRect(0, s * 0.46, s, 3);
     });
     tex.wrapS = tex.wrapT = T.RepeatWrapping;
@@ -164,14 +164,23 @@
 
   /* ---------------------------------------------------------- world */
   function buildLights() {
-    hemi = new T.HemisphereLight(0x9fc4ff, 0x0a1018, 0.9);
+    hemi = new T.HemisphereLight(0xa8ccff, 0x16283a, 1.2);
     scene.add(hemi);
-    const fill = new T.DirectionalLight(0x86b6ff, 0.85);
+    const fill = new T.DirectionalLight(0x8fc2ff, 1.15);
     fill.position.set(-18, 14, -22);
     scene.add(fill);
 
-    sunLight = new T.DirectionalLight(0xfff0d8, 1.65);
-    sunLight.position.set(15, 38, 11);
+    // rim light from behind the arena, so silhouettes separate from the dark walls
+    const rimDir = new T.DirectionalLight(0x46e6ff, 1.5);
+    rimDir.position.set(-10, 12, -26);
+    scene.add(rimDir);
+
+    const warm = new T.DirectionalLight(0xffb27a, 0.55);
+    warm.position.set(22, 9, 18);
+    scene.add(warm);
+
+    sunLight = new T.DirectionalLight(0xfff4e2, 1.9);
+    sunLight.position.set(14, 34, 10);
     sunLight.castShadow = true;
     sunLight.shadow.mapSize.width = QUALITY[qualityName].shadow;
     sunLight.shadow.mapSize.height = QUALITY[qualityName].shadow;
@@ -189,7 +198,7 @@
     rim2.position.set(16, 7, 14);
     scene.add(rim2);
 
-    localLight = new T.PointLight(0x2fe08a, 0, 8, 2);
+    localLight = new T.PointLight(0x2fe08a, 0, 4.5, 2);
     localLight.position.set(0, 2, 0);
     scene.add(localLight);
   }
@@ -232,8 +241,8 @@
     const floor = new T.Mesh(
       new T.PlaneGeometry(HALF * 2, HALF * 2),
       new T.MeshStandardMaterial({
-        map: floorTex, roughness: 0.78, metalness: 0.22,
-        emissive: 0x0a2230, emissiveIntensity: 0.35,
+        map: floorTex, roughness: 0.74, metalness: 0.18,
+        emissive: 0x0d2f42, emissiveIntensity: 0.42,
         emissiveMap: floorTex
       })
     );
@@ -271,7 +280,7 @@
 
   function buildWalls() {
     const wallTex = makeWallTexture();
-    const wallMat = new T.MeshStandardMaterial({ map: wallTex, roughness: 0.62, metalness: 0.45, color: 0x9fb4c8 });
+    const wallMat = new T.MeshStandardMaterial({ map: wallTex, roughness: 0.52, metalness: 0.5, color: 0xd8e8f6 });
     const trimMat = new T.MeshStandardMaterial({ color: 0x0d1a24, emissive: 0x1fbf78, emissiveIntensity: 0.55, roughness: 0.4 });
 
     const sides = [
@@ -293,7 +302,7 @@
 
     // energy fence just inside the walls
     fenceMat = new T.MeshBasicMaterial({
-      map: makeFenceTexture(), transparent: true, opacity: 0.35,
+      map: makeFenceTexture(), transparent: true, opacity: 0.62,
       blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide
     });
     fenceMat.map.repeat.set(10, 1);
@@ -304,17 +313,29 @@
       { x: HALF - 0.02, z: 0, w: HALF * 2, rotY: Math.PI / 2 }
     ];
     fences.forEach(function (f) {
-      const m = new T.Mesh(new T.PlaneGeometry(f.w, 1.5), fenceMat);
-      m.position.set(f.x, 0.85, f.z);
+      const m = new T.Mesh(new T.PlaneGeometry(f.w, 1.7), fenceMat);
+      m.position.set(f.x, 0.9, f.z);
       m.rotation.y = f.rotY;
       scene.add(m);
+
+      // soft bloom strip along the top of the fence
+      const glowStrip = new T.Mesh(
+        new T.PlaneGeometry(f.w, 0.45),
+        new T.MeshBasicMaterial({
+          map: glowTex, color: 0x54e8ff, transparent: true, opacity: 0.5,
+          blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide
+        })
+      );
+      glowStrip.position.set(f.x, 1.6, f.z);
+      glowStrip.rotation.y = f.rotY;
+      scene.add(glowStrip);
     });
   }
 
   function buildCover() {
-    const mat = new T.MeshStandardMaterial({ color: 0x1a2734, roughness: 0.5, metalness: 0.7 });
-    const edgeMat = new T.LineBasicMaterial({ color: 0x45d6ff, transparent: true, opacity: 0.32 });
-    const accentMat = new T.MeshStandardMaterial({ color: 0x0a1a1a, emissive: 0x2fe08a, emissiveIntensity: 0.9, roughness: 0.5 });
+    const mat = new T.MeshStandardMaterial({ color: 0x243546, roughness: 0.32, metalness: 0.9 });
+    const edgeMat = new T.LineBasicMaterial({ color: 0x5fe6ff, transparent: true, opacity: 0.55 });
+    const accentMat = new T.MeshStandardMaterial({ color: 0x0a1a1a, emissive: 0x2fe08a, emissiveIntensity: 1.9, roughness: 0.4 });
 
     COVER.forEach(function (b) {
       const geo = new T.BoxGeometry(b.w, b.h, b.d);
@@ -443,122 +464,240 @@
   }
 
   /* ---------------------------------------------------------- players */
-  function buildPlayerMesh(color) {
-    const g = new T.Group();
-    const metal = new T.MeshStandardMaterial({ color: 0x33475c, roughness: 0.36, metalness: 0.85 });
-    const dark = new T.MeshStandardMaterial({ color: 0x0b1119, roughness: 0.62, metalness: 0.55 });
-    const accent = new T.MeshStandardMaterial({ color: color, emissive: color, emissiveIntensity: 2.6, roughness: 0.32, metalness: 0.2 });
-
-    const torso = new T.Mesh(new T.CapsuleGeometry(0.33, 0.5, 6, 14), metal);
-    torso.position.y = 1.02; torso.castShadow = true; g.add(torso);
-
-    const chest = new T.Mesh(new T.BoxGeometry(0.6, 0.36, 0.42), dark);
-    chest.position.set(0, 1.24, 0); chest.castShadow = true; g.add(chest);
-
-    const core = new T.Mesh(new T.SphereGeometry(0.085, 12, 10), accent);
-    core.position.set(0, 1.24, -0.22); g.add(core);
-
-    const head = new T.Mesh(new T.SphereGeometry(0.21, 16, 12), dark);
-    head.position.y = 1.66; head.castShadow = true; g.add(head);
-
-    const visor = new T.Mesh(new T.BoxGeometry(0.29, 0.075, 0.05), accent);
-    visor.position.set(0, 1.68, -0.19); g.add(visor);
-
-    const crest = new T.Mesh(new T.BoxGeometry(0.05, 0.16, 0.24), accent);
-    crest.position.set(0, 1.83, 0.02); g.add(crest);
-
-    // backpack with a lit spine strip, so the character reads from behind too
-    const pack = new T.Mesh(new T.BoxGeometry(0.46, 0.5, 0.22), metal);
-    pack.position.set(0, 1.22, 0.26); pack.castShadow = true; g.add(pack);
-    const spine = new T.Mesh(new T.BoxGeometry(0.1, 0.44, 0.04), accent);
-    spine.position.set(0, 1.22, 0.39); g.add(spine);
-    const ventL = new T.Mesh(new T.BoxGeometry(0.12, 0.06, 0.05), accent);
-    ventL.position.set(-0.16, 1.0, 0.36); g.add(ventL);
-    const ventR = ventL.clone();
-    ventR.position.x = 0.16; g.add(ventR);
-
-    // shoulders
-    [-1, 1].forEach(function (s) {
-      const pad = new T.Mesh(new T.SphereGeometry(0.15, 12, 10), accent);
-      pad.position.set(0.34 * s, 1.4, 0);
-      pad.scale.set(1, 0.8, 1);
-      pad.castShadow = true;
-      g.add(pad);
+  /* ---------- geometry merge helper (keeps draw calls low) ---------- */
+  function mergeParts(parts) {
+    let total = 0;
+    const list = parts.map(function (p) {
+      let g = p.geo.clone();
+      if (g.index) g = g.toNonIndexed();
+      g.applyMatrix4(p.m);
+      total += g.attributes.position.count;
+      return g;
     });
+    const pos = new Float32Array(total * 3);
+    const nor = new Float32Array(total * 3);
+    let o = 0;
+    list.forEach(function (g) {
+      pos.set(g.attributes.position.array, o * 3);
+      nor.set(g.attributes.normal.array, o * 3);
+      o += g.attributes.position.count;
+      g.dispose();
+    });
+    const out = new T.BufferGeometry();
+    out.setAttribute('position', new T.BufferAttribute(pos, 3));
+    out.setAttribute('normal', new T.BufferAttribute(nor, 3));
+    out.computeBoundingSphere();
+    return out;
+  }
 
-    // arms
-    const armL = new T.Mesh(new T.CapsuleGeometry(0.075, 0.42, 4, 8), dark);
-    armL.position.set(-0.34, 1.12, -0.02); armL.rotation.x = 0.35; g.add(armL);
-    const armR = new T.Mesh(new T.CapsuleGeometry(0.075, 0.42, 4, 8), dark);
-    armR.position.set(0.34, 1.12, -0.06); armR.rotation.x = 0.6; g.add(armR);
+  function M4(x, y, z, rx, ry, rz, sx, sy, sz) {
+    const m = new T.Matrix4();
+    const q = new T.Quaternion().setFromEuler(new T.Euler(rx || 0, ry || 0, rz || 0));
+    m.compose(
+      new T.Vector3(x || 0, y || 0, z || 0),
+      q,
+      new T.Vector3(sx === undefined ? 1 : sx, sy === undefined ? 1 : sy, sz === undefined ? 1 : sz)
+    );
+    return m;
+  }
 
-    // weapon
+  /* ---------- the fighter: an armoured serpent warrior ---------- */
+  function buildPlayerMesh(color, detail) {
+    const g = new T.Group();
+    const d = detail === undefined ? 2 : detail;
+
+    const metal = new T.MeshStandardMaterial({ color: 0x2b3d52, roughness: 0.4, metalness: 0.82, transparent: true });
+    const scale = new T.MeshStandardMaterial({ color: 0x1c5f46, roughness: 0.42, metalness: 0.72, transparent: true });
+    const dark = new T.MeshStandardMaterial({ color: 0x121b24, roughness: 0.5, metalness: 0.7, transparent: true });
+    const accent = new T.MeshStandardMaterial({ color: color, emissive: color, emissiveIntensity: 1.35, roughness: 0.3, metalness: 0.35, transparent: true });
+
+    const box = function (w, h, dp) { return new T.BoxGeometry(w, h, dp); };
+    const cap = function (r, l) { return new T.CapsuleGeometry(r, l, 4, 10); };
+    const sph = function (r) { return new T.SphereGeometry(r, 12, 10); };
+    const cyl = function (r, h) { return new T.CylinderGeometry(r, r, h, 10); };
+    const con = function (r, h) { return new T.ConeGeometry(r, h, 7); };
+
+    /* --- armoured torso: scaled plates over a metal frame --- */
+    const frameMesh = new T.Mesh(mergeParts([
+      { geo: box(0.4, 0.18, 0.26), m: M4(0, 0.93, 0) },
+      { geo: box(0.2, 0.2, 0.26), m: M4(0.36, 1.46, 0, 0, 0, -0.22) },
+      { geo: box(0.2, 0.2, 0.26), m: M4(-0.36, 1.46, 0, 0, 0, 0.22) },
+      { geo: cap(0.07, 0.24), m: M4(0.38, 1.18, 0.02, 0.3, 0, 0) },
+      { geo: cap(0.07, 0.24), m: M4(-0.38, 1.18, 0.02, 0.3, 0, 0) },
+      { geo: cap(0.062, 0.2), m: M4(0.4, 0.96, -0.08, 0.6, 0, 0) },
+      { geo: cap(0.062, 0.2), m: M4(-0.4, 0.96, -0.08, 0.6, 0, 0) },
+      { geo: box(0.1, 0.1, 0.13), m: M4(0.42, 0.82, -0.2) },
+      { geo: box(0.1, 0.1, 0.13), m: M4(-0.42, 0.82, -0.2) }
+    ]), metal);
+    frameMesh.castShadow = true;
+    g.add(frameMesh);
+
+    const plateMesh = new T.Mesh(mergeParts([
+      { geo: box(0.38, 0.22, 0.24), m: M4(0, 1.09, 0) },
+      { geo: box(0.5, 0.3, 0.3), m: M4(0, 1.31, 0) },
+      { geo: box(0.42, 0.12, 0.28), m: M4(0, 1.5, 0) },
+      { geo: box(0.32, 0.36, 0.14), m: M4(0, 1.34, 0.23) }
+    ]), scale);
+    plateMesh.castShadow = true;
+    g.add(plateMesh);
+
+    const trimMesh = new T.Mesh(mergeParts([
+      { geo: box(0.42, 0.04, 0.28), m: M4(0, 0.99, 0) },
+      { geo: box(0.24, 0.04, 0.2), m: M4(0, 1.57, 0) },
+      { geo: box(0.07, 0.4, 0.03), m: M4(0, 1.3, 0.31) },
+      { geo: box(0.05, 0.26, 0.03), m: M4(0.14, 1.32, 0.32) },
+      { geo: box(0.05, 0.26, 0.03), m: M4(-0.14, 1.32, 0.32) },
+      { geo: box(0.2, 0.035, 0.26), m: M4(0.36, 1.57, 0) },
+      { geo: box(0.2, 0.035, 0.26), m: M4(-0.36, 1.57, 0) },
+      { geo: sph(0.075), m: M4(0, 1.33, -0.17) }
+    ]), accent);
+    g.add(trimMesh);
+
+    /* --- serpent head --- */
+    const head = new T.Group();
+    head.position.set(0, 1.72, 0);
+    const skull = new T.Mesh(mergeParts([
+      { geo: sph(0.185), m: M4(0, 0.06, 0.02, 0, 0, 0, 1, 0.95, 1.25) },
+      { geo: box(0.18, 0.12, 0.24), m: M4(0, 0.02, -0.22) },
+      { geo: box(0.16, 0.06, 0.22), m: M4(0, -0.05, -0.24) }
+    ]), scale);
+    skull.castShadow = true;
+    head.add(skull);
+
+    const jaw = new T.Mesh(mergeParts([
+      { geo: box(0.17, 0.06, 0.2), m: M4(0, 0.09, -0.2, 0.12, 0, 0) },
+      { geo: box(0.2, 0.045, 0.1), m: M4(0, 0.145, -0.13) },
+      { geo: box(0.03, 0.14, 0.22), m: M4(0, 0.24, 0.02, -0.35, 0, 0) }
+    ].concat(d >= 2 ? [
+      { geo: box(0.025, 0.1, 0.16), m: M4(0.09, 0.22, 0.04, -0.35, 0, 0) },
+      { geo: box(0.025, 0.1, 0.16), m: M4(-0.09, 0.22, 0.04, -0.35, 0, 0) }
+    ] : [])), dark);
+    head.add(jaw);
+
+    const headGlow = new T.Mesh(mergeParts([
+      { geo: sph(0.036), m: M4(0.082, 0.08, -0.19) },
+      { geo: sph(0.036), m: M4(-0.082, 0.08, -0.19) },
+      { geo: box(0.045, 0.025, 0.22), m: M4(0, 0.185, -0.06) },
+      { geo: con(0.018, 0.07), m: M4(0.05, -0.03, -0.3, Math.PI, 0, 0) },
+      { geo: con(0.018, 0.07), m: M4(-0.05, -0.03, -0.3, Math.PI, 0, 0) }
+    ]), accent);
+    head.add(headGlow);
+    g.add(head);
+
+    /* --- legs --- */
+    function leg(side) {
+      const grp = new T.Group();
+      grp.position.set(0.16 * side, 0.86, 0);
+      const mesh = new T.Mesh(mergeParts([
+        { geo: cap(0.095, 0.22), m: M4(0, -0.18, 0) },
+        { geo: cap(0.08, 0.2), m: M4(0, -0.44, 0.02) },
+        { geo: box(0.2, 0.09, 0.3), m: M4(0, -0.62, -0.05) }
+      ]), metal);
+      mesh.castShadow = true;
+      grp.add(mesh);
+      const claw = new T.Mesh(box(0.16, 0.035, 0.1), accent);
+      claw.position.set(0, -0.62, -0.2);
+      grp.add(claw);
+      g.add(grp);
+      return grp;
+    }
+    const legL = leg(1);
+    const legR = leg(-1);
+
+    /* --- tail --- */
+    let tail = null;
+    if (d >= 2) {
+      tail = new T.Group();
+      tail.position.set(0, 0.95, 0.3);
+      const tm = new T.Mesh(mergeParts([
+        { geo: box(0.22, 0.22, 0.26), m: M4(0, 0, 0.08) },
+        { geo: box(0.17, 0.17, 0.24), m: M4(0, -0.12, 0.26) },
+        { geo: box(0.12, 0.12, 0.2), m: M4(0, -0.24, 0.4) },
+        { geo: box(0.07, 0.07, 0.16), m: M4(0, -0.34, 0.5) }
+      ]), scale);
+      tm.castShadow = true;
+      tail.add(tm);
+      const tGlow = new T.Mesh(box(0.035, 0.035, 0.3), accent);
+      tGlow.position.set(0, 0.1, 0.24);
+      tail.add(tGlow);
+      g.add(tail);
+    }
+
+    /* --- weapon --- */
     const gun = new T.Group();
-    const body = new T.Mesh(new T.BoxGeometry(0.13, 0.15, 0.62), dark);
-    body.castShadow = true;
-    gun.add(body);
-    const barrel = new T.Mesh(new T.CylinderGeometry(0.045, 0.045, 0.34, 10), metal);
-    barrel.rotation.x = Math.PI / 2;
-    barrel.position.set(0, 0.02, -0.42);
-    gun.add(barrel);
-    const tip = new T.Mesh(new T.SphereGeometry(0.055, 10, 8), accent);
-    tip.position.set(0, 0.02, -0.6);
-    gun.add(tip);
+    gun.position.set(0.42, 0.86, -0.16);
+    const gunBody = new T.Mesh(mergeParts([
+      { geo: box(0.09, 0.12, 0.44), m: M4(0, 0, 0) },
+      { geo: box(0.07, 0.08, 0.16), m: M4(0, 0.09, 0.02) },
+      { geo: cyl(0.035, 0.32), m: M4(0, 0.01, -0.34, Math.PI / 2, 0, 0) },
+      { geo: box(0.05, 0.12, 0.1), m: M4(0, -0.1, 0.12, 0.3, 0, 0) }
+    ]), dark);
+    gunBody.castShadow = true;
+    gun.add(gunBody);
+    if (d >= 1) {
+      const coils = new T.Mesh(mergeParts([
+        { geo: new T.TorusGeometry(0.055, 0.013, 6, 12), m: M4(0, 0.01, -0.2, Math.PI / 2, 0, 0) },
+        { geo: new T.TorusGeometry(0.055, 0.013, 6, 12), m: M4(0, 0.01, -0.3, Math.PI / 2, 0, 0) }
+      ]), accent);
+      gun.add(coils);
+    }
     const muzzle = new T.Sprite(new T.SpriteMaterial({
       map: glowTex, color: color, transparent: true, opacity: 0, blending: T.AdditiveBlending, depthWrite: false
     }));
-    muzzle.scale.set(0.9, 0.9, 0.9);
-    muzzle.position.set(0, 0.02, -0.66);
+    muzzle.scale.set(1.7, 1.7, 1.7);
+    muzzle.position.set(0, 0.01, -0.56);
     gun.add(muzzle);
-    gun.position.set(0.36, 1.16, -0.18);
     g.add(gun);
 
-    // legs
-    [-1, 1].forEach(function (s) {
-      const leg = new T.Mesh(new T.CapsuleGeometry(0.1, 0.44, 4, 10), dark);
-      leg.position.set(0.15 * s, 0.42, 0);
-      leg.castShadow = true;
-      leg.userData.baseX = 0.15 * s;
-      g.add(leg);
-      if (!g.userData.legs) g.userData.legs = [];
-      g.userData.legs.push(leg);
-    });
-
-    // ground ring
+    /* --- ground light + ring --- */
     const ring = new T.Mesh(
-      new T.RingGeometry(0.52, 0.66, 28),
-      new T.MeshBasicMaterial({ color: color, transparent: true, opacity: 0.42, side: T.DoubleSide, blending: T.AdditiveBlending, depthWrite: false })
+      new T.RingGeometry(0.5, 0.62, 32),
+      new T.MeshBasicMaterial({ color: color, transparent: true, opacity: 0.5, side: T.DoubleSide, blending: T.AdditiveBlending, depthWrite: false })
     );
     ring.rotation.x = -Math.PI / 2;
     ring.position.y = 0.03;
     g.add(ring);
 
-    // health bar (billboarded)
+    let pool = null;
+    if (d >= 1) {
+      pool = new T.Sprite(new T.SpriteMaterial({
+        map: glowTex, color: color, transparent: true, opacity: 0.14, blending: T.AdditiveBlending, depthWrite: false
+      }));
+      pool.scale.set(2.4, 2.4, 1);
+      pool.position.y = 0.1;
+      g.add(pool);
+    }
+
+    /* --- health bar + name --- */
     const barBg = new T.Mesh(new T.PlaneGeometry(0.92, 0.1), new T.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.55, depthWrite: false }));
-    barBg.position.y = 2.06;
+    barBg.position.y = 2.16;
     g.add(barBg);
     const barFill = new T.Mesh(new T.PlaneGeometry(0.9, 0.07), new T.MeshBasicMaterial({ color: 0x2fe08a, transparent: true, opacity: 0.95, depthWrite: false }));
-    barFill.position.y = 2.06;
+    barFill.position.y = 2.16;
     barFill.position.z = 0.001;
     g.add(barFill);
 
-    // name tag
-    const tag = new T.Sprite(new T.SpriteMaterial({ map: makeNameTexture(g.userData.name || ''), transparent: true, depthWrite: false }));
+    const tag = new T.Sprite(new T.SpriteMaterial({ map: makeNameTexture(''), transparent: true, depthWrite: false }));
     tag.scale.set(1.5, 0.375, 1);
-    tag.position.y = 2.34;
+    tag.position.y = 2.44;
     g.add(tag);
 
     g.userData = g.userData || {};
-    g.userData.legs = g.userData.legs || [];
-    g.userData.parts = { torso: torso, chest: chest, head: head, gun: gun, muzzle: muzzle, ring: ring, barFill: barFill, barBg: barBg, tag: tag, accent: accent };
     g.userData.bob = Math.random() * 6;
     g.userData.color = color;
+    g.userData.mats = [metal, scale, dark, accent];
+    g.userData.parts = {
+      body: frameMesh, plates: plateMesh, trim: trimMesh, head: head, gun: gun, muzzle: muzzle,
+      tail: tail, legL: legL, legR: legR, ring: ring, pool: pool,
+      barFill: barFill, barBg: barBg, tag: tag, accent: accent
+    };
     return g;
   }
 
   function addPlayer(idx, color, name) {
     if (playerVisuals.has(idx)) removePlayer(idx);
-    const mesh = buildPlayerMesh(color === undefined ? PALETTE[idx % PALETTE.length] : color);
+    const detail = qualityName === 'low' ? 0 : qualityName === 'medium' ? 1 : 2;
+    const mesh = buildPlayerMesh(color === undefined ? PALETTE[idx % PALETTE.length] : color, detail);
     const tag = mesh.userData.parts.tag;
     tag.material.map.dispose();
     tag.material.map = makeNameTexture(name || ('P' + idx));
@@ -591,7 +730,33 @@
     if (!mesh) return;
     const parts = mesh.userData.parts;
 
-    mesh.visible = !!s.alive;
+    /* death dissolve */
+    if (!s.alive) {
+      if (!mesh.userData.dying) mesh.userData.dying = 0.0001;
+      mesh.userData.dying += dt;
+      const k = Math.min(1, mesh.userData.dying / 0.55);
+      const sc = 1 - 0.72 * k;
+      mesh.scale.set(sc, sc, sc);
+      mesh.visible = k < 1;
+      const mats = mesh.userData.mats;
+      for (let i = 0; i < mats.length; i++) mats[i].opacity = 1 - k;
+      parts.barFill.visible = parts.barBg.visible = false;
+      parts.tag.visible = false;
+      parts.ring.visible = false;
+      if (parts.pool) parts.pool.visible = false;
+      return;
+    }
+    if (mesh.userData.dying) {
+      mesh.userData.dying = 0;
+      mesh.scale.set(1, 1, 1);
+      const mats = mesh.userData.mats;
+      for (let i = 0; i < mats.length; i++) mats[i].opacity = 1;
+      parts.tag.visible = true;
+      parts.ring.visible = true;
+      if (parts.pool) parts.pool.visible = true;
+    }
+    mesh.visible = true;
+
     mesh.position.x += (s.x - mesh.position.x) * Math.min(1, dt * 22);
     mesh.position.z += (s.z - mesh.position.z) * Math.min(1, dt * 22);
     if (Math.abs(mesh.position.x - s.x) > 4 || Math.abs(mesh.position.z - s.z) > 4) {
@@ -604,52 +769,67 @@
     mesh.rotation.y += d * Math.min(1, dt * 18);
 
     const speed = Math.hypot(s.vx || 0, s.vz || 0);
-    mesh.userData.bob += dt * (5 + speed * 1.6);
-    const bob = Math.sin(mesh.userData.bob) * Math.min(0.05, speed * 0.012);
-    parts.torso.position.y = 1.02 + bob;
-    parts.chest.position.y = 1.24 + bob;
-    parts.head.position.y = 1.66 + bob;
-    parts.gun.position.y = 1.16 + bob;
+    const t = performance.now() * 0.001;
+    mesh.userData.bob += dt * (4 + speed * 1.6);
+    const bob = Math.sin(t * 1.7) * 0.012 + Math.sin(mesh.userData.bob * 2) * Math.min(0.05, speed * 0.012);
 
-    const legs = mesh.userData.legs;
-    if (legs && legs.length === 2) {
-      const swing = Math.sin(mesh.userData.bob) * Math.min(0.5, speed * 0.09);
-      legs[0].rotation.x = swing;
-      legs[1].rotation.x = -swing;
+    parts.body.position.y = bob;
+    parts.plates.position.y = bob;
+    parts.trim.position.y = bob;
+    parts.head.position.y = 1.72 + bob;
+    parts.gun.position.y = 0.86 + bob;
+
+    parts.head.rotation.y = Math.sin(t * 0.75) * 0.18;
+    parts.head.rotation.x = Math.sin(t * 1.2) * 0.05 - (s.pitch || 0) * 0.3;
+
+    if (parts.tail) {
+      parts.tail.rotation.y = Math.sin(t * 1.5) * 0.24;
+      parts.tail.rotation.x = Math.sin(t * 1.05) * 0.08;
     }
 
-    if (parts.gun) parts.gun.rotation.x = -(s.pitch || 0) * 0.5;
+    const swing = Math.sin(mesh.userData.bob * 2) * Math.min(0.65, speed * 0.11);
+    parts.legL.rotation.x = swing;
+    parts.legR.rotation.x = -swing;
 
-    // health bar
+    const recoil = Math.min(1, (s.muzzle || 0) / 0.09);
+    parts.gun.position.z = -0.16 + recoil * 0.07;
+    parts.gun.rotation.x = -(s.pitch || 0) * 0.4 + recoil * 0.18;
+
+    /* health bar */
     const hp = Math.max(0, Math.min(1, (s.hp || 0) / 100));
     parts.barFill.scale.x = Math.max(0.001, hp);
     parts.barFill.position.x = -(1 - hp) * 0.45;
     parts.barFill.material.color.setHex(hp > 0.55 ? 0x2fe08a : hp > 0.25 ? 0xffce5c : 0xff5470);
-    parts.barFill.visible = parts.barBg.visible = !!s.alive && hp < 0.999;
+    parts.barFill.visible = parts.barBg.visible = hp < 0.999;
 
     const camQ = camera.quaternion;
     parts.barFill.quaternion.copy(camQ);
     parts.barBg.quaternion.copy(camQ);
 
-    // shield shimmer
+    /* shield shimmer */
     if (s.shield > 0) {
-      parts.ring.material.opacity = 0.42 + Math.sin(performance.now() * 0.008) * 0.2;
+      parts.ring.material.opacity = 0.5 + Math.sin(performance.now() * 0.008) * 0.25;
       parts.ring.material.color.setHex(0x45d6ff);
+      if (parts.pool) parts.pool.material.color.setHex(0x45d6ff);
     } else {
-      parts.ring.material.opacity = 0.6;
+      parts.ring.material.opacity = 0.62;
       parts.ring.material.color.setHex(mesh.userData.color);
+      if (parts.pool) parts.pool.material.color.setHex(mesh.userData.color);
     }
 
+    /* muzzle flash */
     if (s.muzzle > 0) {
-      parts.muzzle.material.opacity = Math.min(1, s.muzzle * 8);
+      parts.muzzle.material.opacity = Math.min(1, s.muzzle * 9);
+      const ms = 1.2 + s.muzzle * 9;
+      parts.muzzle.scale.set(ms, ms, ms);
     } else {
       parts.muzzle.material.opacity = 0;
     }
 
-    if (idx === 0 || s.isLocal) {
-      localLight.position.set(s.x, 1.6, s.z);
+    if (s.isLocal) {
+      localLight.position.set(s.x, 1.7, s.z);
       localLight.color.setHex(mesh.userData.color);
-      localLight.intensity = s.alive ? 1.5 : 0;
+      localLight.intensity = 0.6;
     }
   }
 
@@ -662,7 +842,7 @@
       if (!mesh) {
         const g = new T.Group();
         const core = new T.Mesh(
-          new T.SphereGeometry(0.09, 8, 8),
+          new T.SphereGeometry(0.11, 8, 8),
           new T.MeshBasicMaterial({ color: 0xffffff })
         );
         g.add(core);
@@ -670,14 +850,14 @@
           map: glowTex, color: 0x45d6ff, transparent: true, opacity: 0.95,
           blending: T.AdditiveBlending, depthWrite: false
         }));
-        glow.scale.set(1.5, 1.5, 1.5);
+        glow.scale.set(2.3, 2.3, 2.3);
         g.add(glow);
         const trail = new T.Mesh(
-          new T.CylinderGeometry(0.035, 0.0, 0.9, 6, 1, true),
-          new T.MeshBasicMaterial({ color: 0x8ff6ff, transparent: true, opacity: 0.4, blending: T.AdditiveBlending, depthWrite: false })
+          new T.CylinderGeometry(0.05, 0.0, 1.6, 6, 1, true),
+          new T.MeshBasicMaterial({ color: 0xa8fbff, transparent: true, opacity: 0.55, blending: T.AdditiveBlending, depthWrite: false })
         );
         trail.rotation.x = -Math.PI / 2;
-        trail.position.z = 0.45;
+        trail.position.z = 0.8;
         g.add(trail);
         scene.add(g);
         mesh = g;
@@ -715,10 +895,10 @@
         body.castShadow = true;
         g.add(body);
         const glow = new T.Sprite(new T.SpriteMaterial({
-          map: glowTex, color: color, transparent: true, opacity: 0.65,
+          map: glowTex, color: color, transparent: true, opacity: 0.85,
           blending: T.AdditiveBlending, depthWrite: false
         }));
-        glow.scale.set(2.4, 2.4, 2.4);
+        glow.scale.set(3.0, 3.0, 3.0);
         g.add(glow);
         const base = new T.Mesh(
           new T.RingGeometry(0.7, 0.9, 24),
@@ -820,7 +1000,7 @@
       renderer.outputEncoding = T.sRGBEncoding;
 
       scene = new T.Scene();
-      scene.fog = new T.FogExp2(0x050a12, 0.016);
+      scene.fog = new T.FogExp2(0x071018, 0.011);
 
       camera = new T.PerspectiveCamera(64, window.innerWidth / window.innerHeight, 0.1, 400);
       camera.position.set(0, 11, 30);

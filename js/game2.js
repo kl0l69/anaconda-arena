@@ -70,12 +70,14 @@
     if (e.t === 'shot') {
       const p = playerPos(e.p);
       if (p) {
-        Arena.burst(p.x - Math.sin(p.yaw) * 0.9, 1.25, p.z - Math.cos(p.yaw) * 0.9, 0x9ff4ff, 5, 5, 1);
+        Arena.burst(p.x - Math.sin(p.yaw) * 0.9, 1.3, p.z - Math.cos(p.yaw) * 0.9, 0xbdf7ff, 12, 7, 1);
         if (nearLocal(p)) A.audio.shot();
       }
     } else if (e.t === 'impact') {
-      Arena.burst(e.x, e.y, e.z, 0x7fe9ff, 6, 6, 1);
+      Arena.burst(e.x, e.y, e.z, 0x9ff2ff, 16, 8, 1);
     } else if (e.t === 'hit') {
+      const vp = playerPos(e.p);
+      if (vp) Arena.burst(vp.x, 1.25, vp.z, 0xff9a6a, 14, 6, 1);
       if (e.p === localIdx) { A.hud.damage(); A.audio.hurt(); Arena.addShake(0.12); }
       if (e.by === localIdx) { A.hud.hitmarker(); A.audio.hit(); }
     } else if (e.t === 'kill') {
@@ -83,7 +85,7 @@
       A.hud.feed(kn, vn, 'bolt');
       const p = playerPos(e.v);
       if (p) {
-        Arena.burst(p.x, 1.2, p.z, p.color || 0xff5470, 46, 8, 2);
+        Arena.burst(p.x, 1.2, p.z, p.color || 0xff5470, 90, 10, 2);
         Arena.shockwave(p.x, p.z, 0xff5470, 4);
         Arena.addShake(0.2);
       }
