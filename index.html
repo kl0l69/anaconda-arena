@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover" />
+<meta name="theme-color" content="#04070c" />
+<title>Anaconda Arena | ساحة قتال ثلاثية الأبعاد</title>
+<meta name="description" content="لعبة قتال ثلاثية الأبعاد تعمل داخل المتصفح. أنشئ غرفة وشارك رمزها لتلعب مع أصدقائك من الهاتف أو الكمبيوتر دون تسجيل حساب." />
+<link rel="icon" type="image/svg+xml" href="assets/emblem.svg" />
+<link rel="apple-touch-icon" href="assets/icon-192.png" />
+<link rel="manifest" href="manifest.webmanifest" />
+<link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+<canvas id="scene"></canvas>
+<div id="vignette"></div>
+
+<!-- ================= HUD ================= -->
+<div id="hud" class="hidden ltr">
+  <div class="hud-top">
+    <div class="hud-box players" id="hudPlayers"></div>
+    <div class="hud-box timer"><span id="hudTime">4:00</span><small id="hudTarget">الهدف 10</small></div>
+    <div class="hud-box room"><small>ROOM</small><b id="hudCode">----</b></div>
+  </div>
+
+  <div class="crosshair" id="crosshair"><i></i><i></i><i></i><i></i></div>
+  <div class="hitmarker" id="hitmarker"></div>
+  <div class="killfeed" id="killfeed"></div>
+
+  <div class="hud-bottom">
+    <div class="vitals">
+      <div class="bar"><i class="hp" id="hpFill"></i><span id="hpText">100</span></div>
+      <div class="bar"><i class="en" id="enFill"></i><span id="enText">100</span></div>
+    </div>
+    <div class="dashwrap">
+      <div class="dash"><i id="dashFill"></i></div>
+      <small id="dashText">DASH</small>
+    </div>
+  </div>
+
+  <div id="scoreboard" class="hidden">
+    <h3>لوحة النتائج</h3>
+    <table>
+      <thead><tr><th>اللاعب</th><th>قتلات</th><th>وفيات</th></tr></thead>
+      <tbody id="sbBody"></tbody>
+    </table>
+    <p class="hint">Tab لإظهار أو إخفاء اللوحة</p>
+  </div>
+
+  <div id="dmgFlash"></div>
+  <div id="pauseHint" class="hint">Esc للقائمة</div>
+</div>
+
+<!-- ================= TOUCH ================= -->
+<div id="touch" class="hidden">
+  <div id="stick"><i id="stickKnob"></i></div>
+  <div class="tbtns">
+    <button id="btnFire" class="tbtn fire" aria-label="إطلاق">إطلاق</button>
+    <button id="btnDash" class="tbtn dash" aria-label="تفادي">تفادي</button>
+  </div>
+</div>
+
+<!-- ================= MENU ================= -->
+<div id="menu" class="screen">
+  <div class="menu-card">
+    <header class="brand">
+      <img class="emblem" src="assets/emblem.svg" alt="شعار اللعبة" />
+      <div class="brand-text">
+        <h1>Anaconda <em>Arena</em></h1>
+        <div class="file-badge ltr">
+          <span class="dot r"></span><span class="dot y"></span><span class="dot g"></span>
+          <code>Developer<span class="ext">.tsx</span></code>
+        </div>
+      </div>
+    </header>
+
+    <p class="tagline">
+      ساحة قتال ثلاثية الأبعاد تعمل داخل المتصفح. أنشئ غرفة، شارك رمزها مع أصدقائك،
+      والعبوا المباراة نفسها من الهاتف أو الكمبيوتر دون إنشاء حساب.
+    </p>
+
+    <div class="panel">
+      <label class="field">
+        <span>اسم اللاعب</span>
+        <input id="nameInput" maxlength="14" placeholder="اكتب اسمك" autocomplete="off" spellcheck="false" />
+      </label>
+
+      <div class="split">
+        <button id="btnCreate" class="btn primary">إنشاء غرفة</button>
+        <div class="join">
+          <input id="codeInput" class="ltr" maxlength="4" placeholder="CODE" autocomplete="off" spellcheck="false" />
+          <button id="btnJoin" class="btn">انضمام</button>
+        </div>
+      </div>
+      <div id="menuStatus" class="status"></div>
+
+      <div class="practice">
+        <div class="field">
+          <span>مستوى الآليين في وضع التدريب</span>
+          <div class="chips" id="diffChips">
+            <button data-diff="easy" class="chip">سهل</button>
+            <button data-diff="normal" class="chip active">متوسط</button>
+            <button data-diff="hard" class="chip">صعب</button>
+          </div>
+        </div>
+        <button id="btnPractice" class="btn ghost wide">تدريب بدون إنترنت</button>
+      </div>
+    </div>
+
+    <div class="stats" id="stats"></div>
+
+    <section class="howto">
+      <h2>طريقة اللعب</h2>
+      <ul>
+        <li><b>الحركة</b><span>مفاتيح WASD على الكمبيوتر، أو عصا التحكم أسفل الشاشة على الهاتف.</span></li>
+        <li><b>التصويب</b><span>حركة الفأرة بعد الضغط على الشاشة، أو السحب على النصف الأيمن على الهاتف.</span></li>
+        <li><b>الإطلاق والتفادي</b><span>الزر الأيسر للفأرة أو زر «إطلاق»، ومفتاح المسافة أو زر «تفادي» للاندفاع السريع.</span></li>
+        <li><b>الفوز</b><span>أول لاعب يصل إلى العدد المستهدف من القتلات، أو صاحب أعلى رصيد عند انتهاء الوقت.</span></li>
+      </ul>
+    </section>
+
+    <details class="settings">
+      <summary>الإعدادات</summary>
+      <div class="settings-grid">
+        <button id="btnSound" class="btn tiny active">الصوت: مفعّل</button>
+        <label class="mini">
+          <span>جودة الرسوميات</span>
+          <select id="qualitySel">
+            <option value="auto">تلقائي</option>
+            <option value="high">عالية</option>
+            <option value="medium">متوسطة</option>
+            <option value="low">منخفضة</option>
+          </select>
+        </label>
+        <label class="mini">
+          <span>حساسية التصويب</span>
+          <input id="sensRange" type="range" min="0.3" max="2.5" step="0.1" value="1" />
+        </label>
+      </div>
+    </details>
+
+    <footer class="contact">
+      <img src="assets/emblem.svg" alt="" />
+      <div>
+        <b>تواصل مع المطور</b>
+        <span>للملاحظات والاقتراحات والأعطال.</span>
+        <a class="ltr" href="https://github.com/kl0l69" target="_blank" rel="noopener">github.com/kl0l69</a>
+      </div>
+    </footer>
+  </div>
+</div>
+
+<!-- ================= ROOM ================= -->
+<div id="room" class="screen hidden">
+  <div class="menu-card narrow">
+    <header class="brand small">
+      <img class="emblem" src="assets/emblem.svg" alt="" />
+      <div class="brand-text">
+        <h1>غرفة الانتظار</h1>
+        <div class="file-badge ltr"><code>Anaconda<span class="ext">.arena</span></code></div>
+      </div>
+    </header>
+
+    <div class="room-code">
+      <small>رمز الغرفة</small>
+      <b id="roomCode" class="ltr">----</b>
+      <button id="btnCopy" class="btn tiny">نسخ رابط الدعوة</button>
+    </div>
+
+    <ul id="lobbyList" class="lobby"></ul>
+
+    <div class="room-actions">
+      <div class="field target-field">
+        <span>القتلات المطلوبة للفوز</span>
+        <div class="chips" id="targetChips">
+          <button data-target="5" class="chip">5</button>
+          <button data-target="10" class="chip active">10</button>
+          <button data-target="15" class="chip">15</button>
+        </div>
+      </div>
+      <button id="btnStart" class="btn primary wide">ابدأ المباراة</button>
+      <button id="btnLeave" class="btn ghost wide">خروج من الغرفة</button>
+    </div>
+    <div id="roomStatus" class="status"></div>
+  </div>
+</div>
+
+<!-- ================= PAUSE ================= -->
+<div id="pause" class="screen hidden">
+  <div class="menu-card narrow center">
+    <h1>إيقاف مؤقت</h1>
+    <p class="tagline">المباراة متوقفة عندك فقط، واللاعبون الآخرون يكملون.</p>
+    <button id="btnResume" class="btn primary wide">متابعة</button>
+    <button id="btnQuit" class="btn ghost wide">الخروج من المباراة</button>
+  </div>
+</div>
+
+<!-- ================= RESULT ================= -->
+<div id="over" class="screen hidden">
+  <div class="menu-card narrow">
+    <header class="brand small center">
+      <img class="emblem" src="assets/emblem.svg" alt="" />
+      <div class="brand-text">
+        <h1 id="overTitle">انتهت المباراة</h1>
+        <p class="tagline" id="overSub"></p>
+      </div>
+    </header>
+    <table class="final">
+      <thead><tr><th>#</th><th>اللاعب</th><th>قتلات</th><th>وفيات</th></tr></thead>
+      <tbody id="overBody"></tbody>
+    </table>
+    <button id="btnRematch" class="btn primary wide">مباراة جديدة</button>
+    <button id="btnBackMenu" class="btn ghost wide">القائمة الرئيسية</button>
+  </div>
+</div>
+
+<div id="loader"><i></i><span>جارٍ تحميل الساحة…</span></div>
+
+<script src="js/lib/three.min.js"></script>
+<script src="js/lib/peerjs.min.js"></script>
+<script src="js/net.js"></script>
+<script src="js/sim.js"></script>
+<script src="js/arena.js"></script>
+<script src="js/game.js"></script>
+<script src="js/game2.js"></script>
+</body>
+</html>
